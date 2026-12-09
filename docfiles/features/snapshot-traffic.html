@@ -5,13 +5,17 @@
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Snapshot traffic | HostMigrationCore Documentation</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://hostmigrationcore.eeldev.com/docfiles/features/snapshot-traffic"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Snapshot traffic | HostMigrationCore Documentation"><meta data-rh="true" name="description" content="Snapshots are compressed and sent in chunks over reliable RPCs."><meta data-rh="true" property="og:description" content="Snapshots are compressed and sent in chunks over reliable RPCs."><link data-rh="true" rel="icon" href="/img/eeldev_icon.png"><link data-rh="true" rel="canonical" href="https://hostmigrationcore.eeldev.com/docfiles/features/snapshot-traffic"><link data-rh="true" rel="alternate" href="https://hostmigrationcore.eeldev.com/docfiles/features/snapshot-traffic" hreflang="en"><link data-rh="true" rel="alternate" href="https://hostmigrationcore.eeldev.com/docfiles/features/snapshot-traffic" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Snapshot traffic","item":"https://hostmigrationcore.eeldev.com/docfiles/features/snapshot-traffic"}]}</script><link rel="alternate" type="application/rss+xml" href="/changelog/rss.xml" title="HostMigrationCore Changelog RSS Feed">
 
+<link rel="preconnect" href="https://www.google-analytics.com">
+<link rel="preconnect" href="https://www.googletagmanager.com">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-QBJTMVCFTG"></script>
+<script>function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-QBJTMVCFTG",{anonymize_ip:!0})</script>
 
 
 
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"><link rel="stylesheet" href="/assets/css/styles.2a38c35a.css">
-<script src="/assets/js/runtime~main.abae9578.js" defer="defer"></script>
-<script src="/assets/js/main.50461493.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.e33841b9.js" defer="defer"></script>
+<script src="/assets/js/main.1f7a0f61.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -71,8 +75,9 @@ and fires <strong>On Snapshot Too Large</strong> (Snapshot Bytes, Max Snapshot B
 limit clears the flag. <strong>Get Snapshot Stats</strong> reports it as <strong>Over Size Limit</strong>, and the
 <a class="" href="/docfiles/getting_started/testing#debug-overlay">debug overlay</a> shows it in red.</li>
 </ul>
-<p>Clients ignore anything above twice <strong>Max Snapshot Bytes</strong> compressed (or 32 times that uncompressed), and the host
-does not send deltas that large.</p>
+<p>Clients ignore anything above twice <strong>Max Snapshot Bytes</strong> compressed (or 32 times that uncompressed, at most 64 MB),
+and the host does not send deltas that large. The host also refuses to queue a full snapshot or delta that is empty
+or whose chunk count is out of range.</p>
 <p>Clients apply deltas in place and only hash the records that changed, so a small delta stays cheap on a large
 snapshot.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="testing-resyncs">Testing resyncs<a href="#testing-resyncs" class="hash-link" aria-label="Direct link to Testing resyncs" title="Direct link to Testing resyncs" translate="no">​</a></h2>

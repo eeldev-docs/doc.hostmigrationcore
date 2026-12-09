@@ -5,13 +5,17 @@
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">What gets saved | HostMigrationCore Documentation</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://hostmigrationcore.eeldev.com/docfiles/features/what-gets-saved"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="What gets saved | HostMigrationCore Documentation"><meta data-rh="true" name="description" content="Which objects"><meta data-rh="true" property="og:description" content="Which objects"><link data-rh="true" rel="icon" href="/img/eeldev_icon.png"><link data-rh="true" rel="canonical" href="https://hostmigrationcore.eeldev.com/docfiles/features/what-gets-saved"><link data-rh="true" rel="alternate" href="https://hostmigrationcore.eeldev.com/docfiles/features/what-gets-saved" hreflang="en"><link data-rh="true" rel="alternate" href="https://hostmigrationcore.eeldev.com/docfiles/features/what-gets-saved" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"What gets saved","item":"https://hostmigrationcore.eeldev.com/docfiles/features/what-gets-saved"}]}</script><link rel="alternate" type="application/rss+xml" href="/changelog/rss.xml" title="HostMigrationCore Changelog RSS Feed">
 
+<link rel="preconnect" href="https://www.google-analytics.com">
+<link rel="preconnect" href="https://www.googletagmanager.com">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-QBJTMVCFTG"></script>
+<script>function gtag(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],gtag("js",new Date),gtag("config","G-QBJTMVCFTG",{anonymize_ip:!0})</script>
 
 
 
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"><link rel="stylesheet" href="/assets/css/styles.2a38c35a.css">
-<script src="/assets/js/runtime~main.abae9578.js" defer="defer"></script>
-<script src="/assets/js/main.50461493.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.e33841b9.js" defer="defer"></script>
+<script src="/assets/js/main.1f7a0f61.js" defer="defer"></script>
 </head>
 <body>
 <svg style="display: none;"><defs>
@@ -61,7 +65,10 @@ C++. Structs, arrays, maps and object references are supported. For structs, see
 <ul>
 <li class=""><strong>Owner and Instigator</strong> are restored when they point at a migrated actor. An owner that is a player&#x27;s
 PlayerController is set again once that player is connected: right away for the new host&#x27;s own player, and on
-reconnect for players who return during the grace period.</li>
+reconnect for players who return during the grace period. This also works when the player joins after the restore
+has finished or comes back as an inactive player.</li>
+<li class=""><strong>An owner that is still waiting for its player</strong> is kept in new snapshots, so a second migration does not lose
+it. It is dropped when the actor is destroyed, when the player&#x27;s inactive time runs out, or when the map changes.</li>
 <li class=""><strong>Attachments:</strong> an actor attached to a migrated actor is attached again, to the same component (matched by name)
 and socket.</li>
 </ul>
@@ -91,6 +98,10 @@ components added in the Blueprint editor and components added at runtime. This w
 GameState and the GameMode alike, so an inventory component on the PlayerState just works.</p>
 <p>Components are matched by name. A component that was added at runtime and is missing on the new host is created again
 with the same name and class.</p>
+<p>The new host first creates the missing components on every restored actor, and only then loads the saved state. A
+reference from one actor to a component on another actor therefore resolves, whatever order the actors are restored
+in. The same applies to placed actors in levels that stream in later. A saved component whose class has changed
+since the snapshot was taken is skipped and keeps its default values.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="structs">Structs<a href="#structs" class="hash-link" aria-label="Direct link to Structs" title="Direct link to Structs" translate="no">​</a></h2>
 <div class="theme-admonition theme-admonition-warning admonition_xJq3 alert alert--warning"><div class="admonitionHeading_Gvgb"><span class="admonitionIcon_Rf37"><svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8.893 1.5c-.183-.31-.52-.5-.887-.5s-.703.19-.886.5L.138 13.499a.98.98 0 0 0 0 1.001c.193.31.53.501.886.501h13.964c.367 0 .704-.19.877-.5a1.03 1.03 0 0 0 .01-1.002L8.893 1.5zm.133 11.497H6.987v-2.003h2.039v2.003zm0-3.004H6.987V5.987h2.039v4.006z"></path></svg></span>Every struct member needs SaveGame too</div><div class="admonitionContent_BuS1"><p>Marking a struct variable (or an array of structs) as SaveGame is not enough. Inside the struct, only members that are
 <strong>also</strong> marked SaveGame are saved; the others come back with their default values. This applies at every level, also
