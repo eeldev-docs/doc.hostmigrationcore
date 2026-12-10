@@ -51,6 +51,9 @@ const config = {
             description: 'Release notes for HostMigrationCore',
           },
         },
+        googleTagManager: {
+          containerId: 'GTM-NX6V3KBB',
+        },
         theme: {
           customCss: require.resolve('./src/css/custom.css'),
         },

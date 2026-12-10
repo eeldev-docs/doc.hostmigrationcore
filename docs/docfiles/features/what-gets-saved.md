@@ -43,7 +43,10 @@ Placed actors in streamed levels and World Partition cells are restored too:
 
 - **Owner and Instigator** are restored when they point at a migrated actor. An owner that is a player's
   PlayerController is set again once that player is connected: right away for the new host's own player, and on
-  reconnect for players who return during the grace period.
+  reconnect for players who return during the grace period. This also works when the player joins after the restore
+  has finished or comes back as an inactive player.
+- **An owner that is still waiting for its player** is kept in new snapshots, so a second migration does not lose
+  it. It is dropped when the actor is destroyed, when the player's inactive time runs out, or when the map changes.
 - **Attachments:** an actor attached to a migrated actor is attached again, to the same component (matched by name)
   and socket.
 
@@ -87,6 +90,11 @@ GameState and the GameMode alike, so an inventory component on the PlayerState j
 
 Components are matched by name. A component that was added at runtime and is missing on the new host is created again
 with the same name and class.
+
+The new host first creates the missing components on every restored actor, and only then loads the saved state. A
+reference from one actor to a component on another actor therefore resolves, whatever order the actors are restored
+in. The same applies to placed actors in levels that stream in later. A saved component whose class has changed
+since the snapshot was taken is skipped and keeps its default values.
 
 ## Structs
 

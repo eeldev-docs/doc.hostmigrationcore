@@ -88,11 +88,17 @@ games, not in PIE. If your game already handles the window close (e.g. an "are y
 
 ### Graceful handover timing
 
-The subsystem's **Leave Session** and **Quit Game** nodes wait up to 10 seconds for queued snapshot chunks
-to be sent. If the queue drains, they wait up to about 5 more seconds for clients to acknowledge the snapshot.
-They proceed sooner if all remote players have left. A slow connection, a low
-[snapshot traffic cap](snapshot-traffic#tuning), or an oversized full snapshot can leave a client with an
-older snapshot when the host exits.
+The subsystem's **Leave Session** and **Quit Game** nodes take one final snapshot when the handover starts and send
+that same snapshot to every client. The host leaves once each client has acknowledged it and has no chunks left to
+receive, or has left the match.
+
+- **No fixed time limit.** A large world on a slow connection makes the host wait longer. A client that has not
+  received a chunk for 10 seconds stops holding the host back. With a
+  [snapshot traffic cap](snapshot-traffic#tuning), that time grows by **Chunk Size** divided by the cap.
+- **Calling it again does nothing.** A second **Leave Session**, **Quit Game** or window close while a handover is
+  running is ignored. So is leaving the session while the window is being closed.
+- A client that stalled, or an oversized full snapshot, can still leave a client with an older snapshot when the
+  host exits.
 
 **Begin Graceful Migration** is the lower-level version for the host: it sends a final snapshot and tells everyone to
 migrate. Leave about a second later, so the messages get out.

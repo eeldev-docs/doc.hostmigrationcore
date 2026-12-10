@@ -55,8 +55,9 @@ A full snapshot larger than **Max Snapshot Bytes** (compressed, default 512 KB) 
   limit clears the flag. **Get Snapshot Stats** reports it as **Over Size Limit**, and the
   [debug overlay](../getting_started/testing#debug-overlay) shows it in red.
 
-Clients ignore anything above twice **Max Snapshot Bytes** compressed (or 32 times that uncompressed), and the host
-does not send deltas that large.
+Clients ignore anything above twice **Max Snapshot Bytes** compressed (or 32 times that uncompressed, at most 64 MB),
+and the host does not send deltas that large. The host also refuses to queue a full snapshot or delta that is empty
+or whose chunk count is out of range.
 
 Clients apply deltas in place and only hash the records that changed, so a small delta stays cheap on a large
 snapshot.
