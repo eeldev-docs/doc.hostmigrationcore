@@ -73,7 +73,8 @@ id on every machine. **Get EOS Lobby** returns the lobby in use.
 
 **Entering another lobby** counts as leaving the match. EOS does not report your own joins and leaves, so the adapter
 checks every second that the local player is still in the lobby, and picks up the lobby of your `GameSession` once it
-has left the old one. When the adapter switches to a lobby it detected, nothing from
+has left the old one. A lobby the player was already in, such as a party lobby, does not count as a new one when EOS
+sends an update for it. When the adapter switches to a lobby it detected, nothing from
 the old match is announced there, and a host with players hands the old match over first, as with **Begin Graceful
 Migration**. **Set EOS Lobby** does not do this. If your game moves a running match to a new lobby, call it with the
 new lobby's id.
@@ -113,8 +114,11 @@ So players coming back, or joining late, can use the usual **Find Sessions** and
 
 Member attributes of a player who left disappear with them, so only live hosts are listed.
 
-Attribute writes are merged and sent as one lobby update at a time. When EOS answers *too many requests*, the adapter
-waits and tries again, so a busy lobby does not lose announcements.
+Attribute writes are merged and sent as one lobby update at a time. When an update fails, for example with *too many
+requests*, the adapter waits and tries again, so an announcement is not lost.
+
+An announcement only counts when its address belongs to the member who wrote it. See
+[Who can announce a host](lost-connection#who-can-announce-a-host).
 
 ## After a migration
 

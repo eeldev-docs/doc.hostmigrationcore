@@ -30,6 +30,9 @@ C++.
 | **Is Candidate Available** (Candidate) | Optional. False skips the candidate in the election. Default: not known to be gone. |
 | **Is Online** | Optional. False fires **On Host Connection Lost** on the host. Default: true. |
 | **Can See Lobby** | Optional. False when this machine cannot read the lobby; clients then connect to the candidate directly. Default: true. |
+| **Is Announcement Trusted** (Host) | Optional. Return false for an announced address that does not belong to the lobby member who wrote it. Default: true. See [Who can announce a host](../features/lost-connection#who-can-announce-a-host). |
+| **On Adapter Initialized** / **On Adapter Deinitialized** | Optional. Bind and unbind your lobby's events here. |
+| **On Begin Waiting For Host** / **On Stop Waiting For Host** | Optional. A client starts or stops waiting for a successor. |
 | **Get Direct Connect Addresses** (Candidate, out Addresses) | Optional. Addresses to try when **Can See Lobby** is false. Default: Get Connect Address. |
 
 The plugin calls these events. You cannot call them from your own graph, so put anything you need in more than one
@@ -75,7 +78,7 @@ Adapter (Blueprint)** subclass, edit **Class Defaults > Host Migration**, then s
 
 | Setting | Default | When it applies |
 |---|---|---|
-| **Listen Port** (`ListenPort`) | 7777 | The default **Get Connect Address** appends this port to the candidate IP. Match it to the port the successor actually listens on when using direct IP connections. |
+| **Listen Port** (`ListenPort`) | 0 | The default **Get Connect Address** appends this port to the candidate IP. 0 uses the project's default port (7777 unless you changed it). Set it when the successor listens on another port. |
 | **Assumed Host Delay** (`AssumedHostDelay`) | 4 s | How long the Null adapter waits before trying the candidate's address. The Blueprint adapter uses this fallback when **Get Announced Hosts** returns false. Return true with an empty list when the announcement channel is available but no host has announced. |
 | **Take Over Session** (`bTakeOverSession`) | on | Lets the native Null adapter recreate the LAN `GameSession` on the successor with OnlineSubsystem Null. The Blueprint adapter inherits this behavior through the default **Publish Host Ready** implementation. If you override that event, call its parent to keep the LAN takeover. |
 

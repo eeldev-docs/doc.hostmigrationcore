@@ -18,16 +18,36 @@ It runs every snapshot interval, so keep it cheap.
 ## On Host Migration Restored
 
 Runs on the new host after everything is restored and references to other migrated actors point at the right actors
-again. Restart timers, effects and AI here.
+again. Use it to update things that depend on the restored state. During a migration it runs **before BeginPlay**, so
+start timers, effects and AI in **On Host Migration Resumed** instead.
 
 - PlayerStates get it when their player reconnects.
 - Kept and respawned pawns of [returning players](../features/players-coming-back) get it too.
+
+## On Host Migration Resumed
+
+Runs once, after both **On Host Migration Restored** and **BeginPlay**. Restart timers, effects and AI here.
+
+## Order against BeginPlay
+
+| When | Order |
+|---|---|
+| A migration | Restored, BeginPlay, Resumed |
+| A migration with [Wait For Game Ready](../features/game-ready) | BeginPlay, Restored, Resumed |
+| A player who comes back later (PlayerState and pawn) | BeginPlay, Restored, Resumed |
+
+In the first case, start values that BeginPlay sets (health to max health) would overwrite the restored ones. Check
+**Was Actor Restored** on the subsystem first:
+
+1. **BeginPlay:** add a **Branch** on **Was Actor Restored** with **Self** as the actor.
+2. Set the start values only on **False**.
 
 ## Example: a round timer
 
 1. Add a SaveGame float `RemainingTime` to the GameState, and add **Host Migration Events** to its interfaces.
 2. **On Host Migration Save:** `RemainingTime = Get Timer Remaining Time by Handle (RoundTimer)`.
-3. **On Host Migration Restored:** `Set Timer by Event (RoundEnded, RemainingTime)`.
+3. **On Host Migration Resumed:** `Set Timer by Event (RoundEnded, RemainingTime)`. It replaces the timer that
+   BeginPlay started.
 
 ![Round timer GameState: Set Timer by Event on BeginPlay, Remaining Time saved in On Host Migration Save and the timer started again in On Host Migration Restored](../../../static/img/blueprints/BP_RoundGameState_EventGraph.png)
 

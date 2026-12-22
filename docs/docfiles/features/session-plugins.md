@@ -18,7 +18,8 @@ So a session plugin must not destroy the session or leave the lobby while a migr
 
 **Is Host Migration Network Failure** returns true when a network failure starts a host migration or belongs to one:
 the host left or crashed, or a migration is already running. It does not depend on whether your handler runs before or
-after the plugin's own handler.
+after the plugin's own handler. It returns false when the host kicked the player or
+[ended the match](map-changes#ending-the-match), so your handler then cleans up as usual.
 
 In C++, call it first in the handler that destroys the session:
 

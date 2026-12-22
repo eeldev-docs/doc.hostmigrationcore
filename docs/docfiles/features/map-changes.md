@@ -72,7 +72,28 @@ Use **Leave Session** (with the map to go to) instead of a plain `open <map>`:
 | Host | Hands the match over (graceful migration) before travelling. The others play on. |
 | Client | Just leaves. The host keeps the player's state for a rejoin. |
 
-A host that leaves with a plain `open` ends the match for everyone, as it would without the plugin.
+During the grace period after a migration, the host finishes the migration first and then hands over.
+
+## Ending the match
+
+To end the match for everyone, call **End Match** (Travel URL, Reason) on the host, for example after the last round.
+
+- The clients fire **On Match Ended By Host** (Reason) and leave through Unreal's normal disconnect handling. They do
+  not migrate. To show your own end screen, travel or set up your UI in that event.
+- The host waits until the clients have left, at most 2 seconds, and then travels to **Travel URL**, or to the Game
+  Default Map when that is empty.
+- **Was Match Ended By Host** is true on a client afterwards, so your error handling can tell this from a lost
+  connection.
+- On a client, **End Match** does the same as **Leave Session**.
+
+| How the host leaves | What the clients do |
+|---|---|
+| **Leave Session** or **Quit Game** (subsystem) | Migrate and play on. |
+| **End Match** | Leave. |
+| A plain `open` or `disconnect` | Leave, with an empty reason. The message goes out right before the connection closes, and a client that misses it migrates. Use **End Match** when it matters. |
+| Crash, or the engine's **Quit Game** | Migrate after the timeout. |
+
+Turn off **End Match On Host Travel** if the clients should migrate after a plain `open` too.
 
 ## Quitting the game
 

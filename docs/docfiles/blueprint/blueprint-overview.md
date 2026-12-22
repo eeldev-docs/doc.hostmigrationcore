@@ -21,6 +21,7 @@ Get it with **Get HostMigrationSubsystem** (it's a GameInstance subsystem).
 | Node | What it does |
 |---|---|
 | **Leave Session** | Leave the match. On the host, hands it over first. |
+| **End Match** (Travel URL, Reason) | Host: end the match for everyone and travel. The clients leave without migrating. See [Ending the match](../features/map-changes#ending-the-match). |
 | **Quit Game** | Quit the game. On the host, hands it over first. Use instead of the engine's Quit Game. |
 | **Begin Graceful Migration** | Host: send a final snapshot and tell everyone to migrate now. |
 | **Get State** | Current [state](#states). |
@@ -29,15 +30,19 @@ Get it with **Get HostMigrationSubsystem** (it's a GameInstance subsystem).
 | **Get Epoch** | Increases with each migration. |
 | **Get Status Text** | Localized status line for UI. |
 | **Get Num Players Awaited** | Players the new host is still waiting for. |
+| **Get Host Id** | Player id of the current host. |
 | **Get Host Address** | Address of the current host. |
 | **Find Host In Lobby** (out Host Address, Epoch) | For players not connected yet: where the current host is. Call this node on the execution path and branch on its return value before using the outputs. |
-| **Set Local Player Can Host** | Client: set whether this player is eligible to become the next host. Call after the local PlayerController receives the migration client component. See [Choosing the successor](../features/lost-connection#choosing-the-successor). |
+| **Set Local Player Can Host** | Whether this player may become the next host. Kept until the game closes, and can be set before joining a match. See [Choosing the successor](../features/lost-connection#choosing-the-successor). |
+| **Can Local Player Host** | The value set with **Set Local Player Can Host**. |
 | **Get Num Inactive Players** | Host: players whose state is kept for a rejoin. |
 | **Get Snapshot Stats** | Host: snapshot sizes and traffic. |
 | **Notify Game Ready** | With **Wait For Game Ready**: the game has set up the match, the new host can restore. See [Games that set up the match later](../features/game-ready). |
 | **Is Restore Pending** | New host: the map is loaded but the saved state is not restored yet. |
+| **Was Actor Restored** (Actor) | New host: this actor has been restored from the snapshot. Check it in BeginPlay before you set start values. See [Order against BeginPlay](events#order-against-beginplay). |
 | **Kick Player** (Player Controller, Reason) | Host: remove a player. The client does not rejoin or migrate. See [Kicked players](../features/players-coming-back#kicked-players). |
 | **Was Removed By Host** | Client: this machine was kicked from the match. |
+| **Was Match Ended By Host** | Client: the host ended the match for everyone. |
 | **Is Migration Network Failure** (Failure Type) | True when a network failure starts or belongs to a migration. See [Session plugins](../features/session-plugins). |
 | **To Restored World Time** (Saved World Time) | New host: converts a world time saved on the old host to this world's clock. See [World time](../features/what-gets-saved#world-time). |
 | **Get Migrated World Time Offset** | New host: the difference between the old and the new world clock. |
@@ -61,6 +66,7 @@ menu flow.
 | **On Host Connection Lost** (Reason) | Host: this machine seems to have lost its own connection. Steam or EOS reports it logged off, or at least two clients and all of them timed out within 5 seconds. The clients migrate without it; show a message or return to the menu. |
 | **On Snapshot Too Large** (Snapshot Bytes, Max Snapshot Bytes) | Host: a full snapshot went over **Max Snapshot Bytes** and is not sent. See [Snapshot traffic](../features/snapshot-traffic#size-limit). |
 | **On Removed By Host** (Reason) | Client: the host kicked this player. |
+| **On Match Ended By Host** (Reason) | Client: the host ended the match for everyone. The reason is empty when the host left with a plain `open`. |
 | **On Migration Failed** (Reason) | A migration could not be completed. With **Travel On Failure** off, handle it here. See [When a migration fails](../features/lost-connection#when-a-migration-fails). |
 
 Bind them in your **GameInstance** (Event Init). A migration loads the map again, which destroys actors and widgets

@@ -42,11 +42,15 @@ class AMyGameState : public AGameStateBase, public IHostMigrationEvents
 
 	virtual void OnHostMigrationSave_Implementation() override;
 	virtual void OnHostMigrationRestored_Implementation() override;
+	virtual void OnHostMigrationResumed_Implementation() override;
 
 	UPROPERTY(SaveGame)
 	float RemainingTime = 0.f;
 };
 ```
+
+Start timers, effects and AI in `OnHostMigrationResumed`: it always runs after `BeginPlay`. See
+[Order against BeginPlay](../blueprint/events#order-against-beginplay).
 
 For data SaveGame cannot express, use [`IHostMigratable`](host-migratable).
 

@@ -27,6 +27,10 @@ An adapter answers three questions:
 | `PublishHeartbeat(Beat)` | Called every `HeartbeatInterval` (5 s) while hosting. Write the number to the backend. |
 | `GetHeartbeat(PlayerId, OutBeat)` | Read the number that player wrote. Return false if there is none. A host whose beat has not changed for `HeartbeatTimeout` (15 s) counts as gone. |
 | `GetAnnouncedHosts(OutHosts)` | Every announcement visible in the backend. Return false if there is no such channel. |
+| `IsAnnouncementTrusted(Host)` | Return false when the announced address does not belong to the member who wrote it. Such announcements are ignored. Default: true. See [Who can announce a host](../features/lost-connection#who-can-announce-a-host). |
+| `IsSameMember(KeyA, KeyB)` | True when two host keys or player ids mean the same member. Default: string comparison. |
+| `GetTrustedHosts(OutHosts)` | Not virtual. `GetAnnouncedHosts` without the announcements that are not trusted. Use it when you pick a host yourself. |
+| `NeedsCandidateIpAddress()` | Return false when `GetConnectAddress` does not use `Candidate.IpAddress`. The players' IP addresses are then not sent to the other clients. Default: true. |
 | `FindAnnouncedHost(...)` | For players not connected yet. Default: highest epoch, then most players. Fills in the host's id, address and epoch. |
 | `CanSeeLobby()` | False when this machine cannot read the backend. Clients then connect to the candidate directly. Default: true. |
 | `GetDirectConnectAddresses(Candidate, OutAddresses)` | Addresses tried when `CanSeeLobby()` is false. Default: `GetConnectAddress`. |

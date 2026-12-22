@@ -74,7 +74,8 @@ The debug overlay shows what host migration sees on this machine. It is drawn in
 - **Set Debug Overlay Visible** in Blueprint.
 
 :::caution
-The overlay also works in Shipping builds and shows the host's address. Keep it off in released games.
+The overlay shows the host's address. In Shipping builds it is only drawn when **Show Debug Overlay** is on, whatever
+the console variable says. Keep that setting off in released games.
 :::
 
 | Line | What it shows |

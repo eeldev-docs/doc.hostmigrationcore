@@ -21,6 +21,8 @@ A placed actor that was destroyed before the migration stays destroyed on the ne
 Each Host Migration Id must belong to one actor. If two actors carry the same id, the log warns *Host Migration Id ... is used by both ... and ...; only the last one is
 saved*.
 
+Placed actors with **Net Load on Client** off are recognised too. In PIE, save the level and open it again first.
+
 ### Level streaming and World Partition
 
 Placed actors in streamed levels and World Partition cells are restored too:
@@ -30,6 +32,8 @@ Placed actors in streamed levels and World Partition cells are restored too:
   another migration.
 - **Levels that were unloaded on the old host** when the snapshot was taken have no saved state. Their placed actors
   come back as they are placed in the level.
+- **Level instances loaded at runtime** (**Load Level Instance**): the actors are recognised by the level, their name
+  and where the instance is placed. Load the instance at the same place on the new host.
 
 ## Which data
 
@@ -38,6 +42,8 @@ Placed actors in streamed levels and World Partition cells are restored too:
 - **Custom data (C++).** Implement [`IHostMigratable`](../cpp/host-migratable) for anything SaveGame cannot express.
 - The actor's transform is always saved.
 - A restored or respawned actor already has its saved Host Migration Id in **BeginPlay**.
+- During a migration the state is restored **before BeginPlay**. Check **Was Actor Restored** before BeginPlay sets
+  start values. See [Order against BeginPlay](../blueprint/events#order-against-beginplay).
 
 ## Owner, Instigator and attachments
 
@@ -48,7 +54,7 @@ Placed actors in streamed levels and World Partition cells are restored too:
 - **An owner that is still waiting for its player** is kept in new snapshots, so a second migration does not lose
   it. It is dropped when the actor is destroyed, when the player's inactive time runs out, or when the map changes.
 - **Attachments:** an actor attached to a migrated actor is attached again, to the same component (matched by name)
-  and socket.
+  and socket, with the same relative transform.
 
 ## AI controllers
 
@@ -80,7 +86,7 @@ Offset** returns the difference. Both are set before **On Host Migration Restore
 | Other actors with a physics-simulating primitive root component | Linear and angular velocity. The root must also be simulating physics when the velocity is restored. |
 
 For a custom movement component or a separate physics body, capture the state you need in
-**On Host Migration Save** and apply it in **On Host Migration Restored**.
+**On Host Migration Save** and apply it in **On Host Migration Resumed**.
 
 ## Components
 
@@ -89,7 +95,8 @@ components added in the Blueprint editor and components added at runtime. This w
 GameState and the GameMode alike, so an inventory component on the PlayerState just works.
 
 Components are matched by name. A component that was added at runtime and is missing on the new host is created again
-with the same name and class.
+with the same name and class. A scene component is attached to the same parent and socket again, with the same relative
+transform.
 
 The new host first creates the missing components on every restored actor, and only then loads the saved state. A
 reference from one actor to a component on another actor therefore resolves, whatever order the actors are restored
@@ -139,9 +146,18 @@ After a migration `Items` has the same entries with the same `ItemId` and `Count
 
 ### Items as UObjects
 
-Items created as objects (`NewObject<UInventoryItem>(this)`, or Blueprint "Construct Object") are not saved: a
-reference to them points at an object that does not exist on the new host, so it is null after the migration. Use
-structs for item data, or in C++ save the items yourself with [`IHostMigratable`](../cpp/host-migratable).
+Items created as objects (`NewObject<UInventoryItem>(this)`, or Blueprint "Construct Object") are saved with their
+content when:
+
+- their **Outer** is a migrated actor, one of its components, or another such item, and
+- their class has SaveGame properties, or implements [`IHostMigratable`](../cpp/host-migratable), and
+- a saved variable points at them.
+
+The new host creates them again in the same owner, with the same name and class. If the actor has already created an
+item with that name and class, the state is loaded into it instead.
+
+If your game replicates the items as registered subobjects, register them again in **On Host Migration Restored**.
+Items with another Outer, or without SaveGame state, come back as null.
 
 ## References
 
@@ -150,6 +166,7 @@ Object references are stored so they still point at the right thing after the mi
 | Reference to | Stored as | After the migration |
 |---|---|---|
 | An actor with a Host Migration Id, or one of its components | Migration id | Points at the same actor, even if it was spawned again. |
+| An object inside a migrated actor, with SaveGame state | Owner, name, class and content | Points at the item, which is created again if it is missing. See [Items as UObjects](#items-as-uobjects). |
 | A PlayerState | Unique net id | Resolves if that player is connected when the object is loaded. Otherwise null. |
 | Assets, classes, placed actors without an id | Path | As before. |
 
@@ -158,13 +175,16 @@ Raw pointers, `TObjectPtr`, `TWeakObjectPtr` and references written through `IHo
 ## What is not saved
 
 - Variables without the SaveGame flag, including struct members without it.
-- Objects created at runtime that are not actors or components (`NewObject`, "Construct Object").
+- Objects created at runtime without SaveGame state, or outside a migrated actor. See
+  [Items as UObjects](#items-as-uobjects).
+- Attributes, active effects and granted abilities of the Gameplay Ability System. Write them in
+  [`IHostMigratable`](../cpp/host-migratable) on the owner of the Ability System Component.
 - Actors without a Host Migration Id.
 - Owners that are neither migrated actors nor a player's PlayerController (for example a PlayerState), and owners
   whose player does not return during the grace period.
 - The state of AI controllers without a Host Migration Id.
 - Timers, animation state, and in-flight RPCs. See [Movement and physics](#movement-and-physics) for the supported velocity data. Save what you need in
-  [On Host Migration Save](../blueprint/events) and restart it in **On Host Migration Restored**.
+  [On Host Migration Save](../blueprint/events) and restart it in **On Host Migration Resumed**.
 - Progress made after the last snapshot (at most one Snapshot Interval). A graceful leave sends a final snapshot.
 
 ## Restoring timers
@@ -193,14 +213,14 @@ remaining time is positive.
 
 To wire these custom events into migration, add **Host Migration Id** and implement **Host Migration
 Events** on the actor. Mark **Saved Round Timer** as **SaveGame**, call **SaveRoundTimer** from
-**On Host Migration Save**, and call **RestoreRoundTimer** from **On Host Migration Restored**.
+**On Host Migration Save**, and call **RestoreRoundTimer** from **On Host Migration Resumed**.
 
 To resume a one-shot round timer in Blueprint, keep its timer handle when you start it. Add a variable
 of type **Host Migration Saved Timer** to the migrated actor or component and mark it **SaveGame**.
 
 1. In **On Host Migration Save**, call **Save Timer** with the handle and **Looping** off. Assign the
    result to the SaveGame variable.
-2. In **On Host Migration Restored**, clear any timer that match initialization started for the same
+2. In **On Host Migration Resumed**, clear any timer that match initialization started for the same
    event. If **Is Saved Timer Active** is true and **Get Saved Timer Remaining** is positive, call
    **Set Timer by Event** with the saved remaining time and **Looping** off. Bind the original round
    timer event and store the new timer handle.

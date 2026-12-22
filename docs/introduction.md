@@ -40,7 +40,7 @@ New to the plugin? Start with [Installing the plugin](docfiles/getting_started/i
 | **[Delta snapshots](docfiles/features/snapshot-traffic)** | Only what changed is sent, verified by hash. About 10× less traffic than full snapshots. |
 | **[Players who come back](docfiles/features/players-coming-back)** | Players who leave or miss the migration get their state and pawn back when they rejoin. |
 | **[Lost connection](docfiles/features/lost-connection)** | Tells a dead host from a player's own network hiccup. Rejoin, reconnect retries and split-brain resolution. |
-| **[Map changes](docfiles/features/map-changes)** | ServerTravel and seamless travel work as usual. `LeaveSession` hands the match over before the host leaves. |
+| **[Map changes](docfiles/features/map-changes)** | ServerTravel and seamless travel work as usual. `LeaveSession` hands the match over before the host leaves, `EndMatch` ends it for everyone. |
 | **[Pause and overlay](docfiles/features/pause-and-overlay)** | Pauses while players reconnect and shows a "reconnecting" screen. Bring your own widget if you like. |
 | **[Steam](docfiles/features/steam)** | Steam lobby adapter, detects the lobby by itself whichever API joined it. |
 | **[EOS](docfiles/features/eos)** | EOS lobby adapter for OnlineSubsystemEOS, EOSCore or your own EOS SDK code. |

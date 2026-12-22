@@ -12,6 +12,10 @@ If they rejoin with the same unique net id, they get their state back, and their
 else controls it. These records travel in the snapshot, so they survive further migrations. **On Player Restored**
 fires on the host when it happens.
 
+A player can be back before the host has noticed that the old connection is gone, for example after a power cut. If
+nothing has arrived on the old connection for 3 seconds, the host drops it and gives the player their state and pawn
+back.
+
 ## The pawn of a player who leaves
 
 Unreal destroys the pawn of a player who leaves. **Leaving Player Pawn** decides what happens instead. The pawn needs a
@@ -23,7 +27,10 @@ Host Migration Id.
 | **Respawn On Rejoin** | The pawn disappears. Its state (with components) is kept in the player's record, also across migrations, and it is spawned again where it was when the player returns. |
 | **Destroy** | Unreal's behaviour. The player gets their PlayerState back and a new pawn. |
 
-**On Host Migration Restored** also fires on a kept or respawned pawn.
+**On Host Migration Restored** and **On Host Migration Resumed** also fire on a kept or respawned pawn.
+
+**Missing Player Pawn** makes the same choice for a player who does not come back after a migration, the old host
+included. It applies when the grace period is over. The default is **Keep In World**.
 
 When a record expires, the player's unpossessed pawn is destroyed (**Destroy Pawn When Inactive Expires**).
 
@@ -36,6 +43,7 @@ Kick players with **Kick Player** (Player Controller, Reason) on the subsystem, 
   Unreal's normal disconnect handling. **Is Host Migration Network Failure** returns false for that disconnect, so
   your own error handling runs.
 - The host keeps no state for the player, so they do not get it back if they return.
+- The player is still in the lobby. Remove them from it as well, or they can join again.
 
 A player removed another way (the GameSession's Kick Player, or destroying the PlayerController) is also not kept on
 the host. The client treats it as a kick when its PlayerController is destroyed while the connection is still open,

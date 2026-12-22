@@ -22,6 +22,7 @@ lobby membership).
   migrates without waiting for the lobby to drop the crashed host. Keep the timeout at least three times the interval.
   This check is skipped when the client could not follow the host to a new map, because a host that is loading a map
   does not update its heartbeat.
+- **The host has stopped hosting but is still in the lobby:** it counts as gone after 3 seconds.
 - **The host stays but cannot be reached:** the client gives up (**Migrate When Host Unreachable** off, the default)
   or migrates anyway (on). Even with it on, a client does not migrate while the host's announcement shows that it
   still has other players: then only this client lost the host, and it leaves instead of starting a match of its own.
@@ -32,8 +33,11 @@ lobby membership).
 
 While a client waits for the host or a new host, the engine's disconnect travel (`?closed`, normally to the main menu)
 is held back. The client stays in the match world with the connection closed, or loads **Client Wait Map** if you set
-one. The same applies for 1.5 seconds after a host closes the connection, while the client finds out whether the
-match has ended or is being handed over.
+one. In the match world, actors do not tick while the client waits, but timers and latent actions such as **Delay** do.
+
+When a host closes the connection itself, the client waits 1.5 seconds before it decides whether to rejoin, migrate or
+leave. A host that ends the match on purpose is not migrated. See
+[Ending the match](map-changes#ending-the-match).
 
 ## Connecting to the new host
 
@@ -79,25 +83,40 @@ resumes the match from that slot.
 Each snapshot contains an ordered **successor list**: the players who may take over, best first. When the host is
 lost, every client walks the same list and picks the first player who is still there.
 
-- **Candidates with a snapshot go first.** Successors that have acknowledged a snapshot are tried before the others.
-  Within each group, the lower ping comes first. A client without a snapshot can still take over, it just comes later.
+- **Candidates with a current snapshot go first.** Successors that have acknowledged one of the last 8 snapshots are
+  tried before the others. Within each group, the lower ping comes first. A client without one can still take over, it
+  just comes later.
 - **Stable order.** A candidate's ping only counts as changed when it moves by more than **Successor Score
   Hysteresis** (default 30 ms). Equal pings are ordered by net id. So small ping changes do not reorder or resend the
   list, and all clients agree on the order when the host is lost.
-- **Opt out:** Call **Set Local Player Can Host** with `false` on the client to exclude it from the
-  successor list. Call it after the local PlayerController has a **Host Migration Client** component.
-  An earlier call has no effect and is not queued. The host applies the preference when it next builds
-  the successor list. Reapply the preference after reconnecting if it should persist.
+- **Opt out:** Call **Set Local Player Can Host** with `false` to keep this player out of the successor list. It stays
+  a normal player. The choice is kept until the game closes: it is sent to every host the player joins, also after a
+  migration or a map change, and it can be set before joining a match. **Can Local Player Host** returns it.
 
 ## First announcement wins
 
 Waiting clients join any host that announces the new epoch, not only the candidate they were waiting for. A candidate
 whose turn comes while another host is already up joins that host instead of starting its own.
 
+## Who can announce a host
+
+Any member of a lobby can write its own member data, so an announcement is checked before it is used:
+
+- **The address has to belong to the member who wrote it.** A member cannot send the others to someone else, or to an
+  address outside Steam or EOS.
+- **Players of the match go first.** A client that lost its host only joins a lobby member who was never in the match
+  when no candidate is left.
+- **A host does not yield** to a player who was never in the match, who was removed from it or who is still connected
+  to it. Epochs more than 32 ahead are ignored.
+- **Lobby ownership** only goes to the host of the current match.
+
+An announcement that is ignored is logged once as a warning. The players of a match still trust each other, and a
+player who joins late trusts the lobby. So remove a kicked player from the lobby as well.
+
 ## Two hosts at once
 
 This can happen when a slow successor comes up after the others gave up on it. Hosts watch each other's
-announcements. A host that sees a better one on two checks in a row **yields** and moves its players there.
+announcements. A host that sees a better one for 3 seconds **yields** and moves its players there.
 
 Better means, in order: higher epoch, more players, earlier in the election order. A host that went offline cannot update its announcement, so its old epoch keeps it from winning.
 

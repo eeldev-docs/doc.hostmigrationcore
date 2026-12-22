@@ -89,6 +89,9 @@ So players coming back, or joining late, can use the usual **Find Sessions** and
 
 Member data of a player who left disappears with them, so only live hosts are listed.
 
+An announcement only counts when its address belongs to the member who wrote it. See
+[Who can announce a host](lost-connection#who-can-announce-a-host).
+
 ## After a migration
 
 **On Host Changed** fires on every machine with the new host's id and address. On the new host, use it to update

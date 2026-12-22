@@ -34,7 +34,8 @@ available, the plugin writes it to **Failure Snapshot Slot**. The default slot n
    **Resume Match**.
 2. When clicked, call **Host From Saved Snapshot** with that same slot name. On success, the subsystem
    starts loading the saved map as a listen server and restores the match. If it returns false, show an
-   error and keep the menu open. A slot can exist but contain an unreadable or incompatible snapshot.
+   error and keep the menu open. A slot can exist but contain an unreadable or incompatible snapshot. It also
+   returns false while you are in a match with other players.
 3. Reconnect other players through your game's normal lobby or join flow. The resume node starts
    hosting locally. Set up any lobby membership your backend requires.
 4. To let the player clear the saved match, add a separate action that calls **Delete Saved Snapshot**.
@@ -43,4 +44,4 @@ available, the plugin writes it to **Failure Snapshot Slot**. The default slot n
 
 A snapshot references the saved map and game classes and uses a versioned plugin format. Keep those
 assets available in the packaged build and verify that snapshots still load after an update before
-relying on them across releases.
+relying on them across releases. Snapshots saved with plugin version 1.2.0 or 1.2.1 load in 1.3.0.

@@ -14,11 +14,12 @@ All settings are listed below. Use the config keys under the section above when 
 |---|---|---|---|
 | **Enabled** | `bEnabled` | on | Enables host migration. |
 | **Hand Over On Window Close** | `bHandOverOnWindowClose` | on | Host closing the window hands the match over first instead of counting as a crash. |
+| **End Match On Host Travel** | `bEndMatchOnHostTravel` | on | A host that leaves with a plain `open` ends the match for the clients. Off: the clients migrate. See [Ending the match](../features/map-changes#ending-the-match). |
 | **Adapter Class** | `AdapterClass` | empty | The online backend. **Steam Adapter** for Steam, **EOS Adapter** for EOS. Empty: picked from `DefaultPlatformService` (Steam, SteamCore, EOS, EOSCore, or Crossplay with its adapter available). If no adapter loads, uses Null. |
 | **Client Wait Map** | `ClientWaitMap` | none | Optional map clients wait in. Empty: they stay in the match world with the connection closed. See [Where clients wait](../features/lost-connection#where-clients-wait). |
 | **Snapshot Interval** | `SnapshotInterval` | 3 s | How often the host sends state. Lower = less lost progress, more traffic. |
 | **Use Delta Snapshots** | `bUseDeltaSnapshots` | on | Sends changes relative to a client's snapshot when possible. |
-| **Chunk Size** | `ChunkSize` | 16 KiB | Compressed bytes per reliable RPC. |
+| **Chunk Size** | `ChunkSize` | 8 KiB | Compressed bytes per reliable RPC. |
 | **Max Snapshot Bytes** | `MaxSnapshotBytes` | 512 KB | Compressed size above which a full snapshot is not sent. See [Snapshot traffic](../features/snapshot-traffic#size-limit). |
 | **Max Snapshot Bytes Per Second Per Client** | `MaxSnapshotBytesPerSecondPerClient` | 0 (no limit) | Caps snapshot traffic to each client. See [Snapshot traffic](../features/snapshot-traffic#tuning). |
 | **Candidate Timeout** | `CandidateTimeout` | 12 s | How long clients wait for a successor to announce itself. |
@@ -35,6 +36,7 @@ All settings are listed below. Use the config keys under the section above when 
 | **Reconnect Grace Period** | `ReconnectGracePeriod` | 30 s | How long the new host waits for previous players. |
 | **Inactive Player Timeout** | `InactivePlayerTimeout` | 300 s | How long a player who left keeps their state for a rejoin. |
 | **Leaving Player Pawn** | `LeavingPlayerPawn` | Keep In World | What happens to the pawn of a player who leaves. |
+| **Missing Player Pawn** | `MissingPlayerPawn` | Keep In World | What happens to the pawn of a player who has not come back when the grace period ends. See [Players who come back](../features/players-coming-back#the-pawn-of-a-player-who-leaves). |
 | **Destroy Pawn When Inactive Expires** | `bDestroyPawnWhenInactiveExpires` | on | Destroys the inactive player's saved pawn on expiry if it is unpossessed. |
 | **Listen Options** | `ListenOptions` | `listen` | URL options used when the successor opens the map. |
 | **Keep Host URL Options** | `bKeepHostURLOptions` | on | The new host opens the map with the host's URL options (game mode settings), minus **Skipped Host URL Options**. |
@@ -55,7 +57,7 @@ All settings are listed below. Use the config keys under the section above when 
 | **Overlay Widget Class** | `OverlayWidgetClass` | empty | Custom widget for **Show Migration Overlay**. Empty uses the built-in overlay. |
 | **Overlay ZOrder** | `OverlayZOrder` | 1000 | Viewport stacking order for the migration overlay. |
 | **Failed Overlay Seconds** | `FailedOverlaySeconds` | 4 s | How long to show the failure message. |
-| **Show Debug Overlay** | `bShowDebugOverlay` | off | Draw the [debug overlay](testing#debug-overlay) on every machine. |
+| **Show Debug Overlay** | `bShowDebugOverlay` | off | Draw the [debug overlay](testing#debug-overlay) on every machine, also in Shipping builds. |
 | **Debug Overlay Corner** | `DebugOverlayCorner` | Top Right | Screen corner the debug overlay is drawn in: Top Left, Top Right, Bottom Left or Bottom Right. |
 
 Every setting has a tooltip in **Project Settings → Plugins → Host Migration**.
