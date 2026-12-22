@@ -13,8 +13,8 @@
 
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"><link rel="stylesheet" href="/assets/css/styles.2a38c35a.css">
-<script src="/assets/js/runtime~main.e33841b9.js" defer="defer"></script>
-<script src="/assets/js/main.d4390c26.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.ae62e301.js" defer="defer"></script>
+<script src="/assets/js/main.e2fb1a46.js" defer="defer"></script>
 </head>
 <body>
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NX6V3KBB" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -94,6 +94,8 @@ own. Then players who join later do not find the new host through <strong>Join S
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="what-the-adapter-does">What the adapter does<a href="#what-the-adapter-does" class="hash-link" aria-label="Direct link to What the adapter does" title="Direct link to What the adapter does" translate="no">​</a></h2>
 <table><thead><tr><th>Question</th><th>Answer from Steam</th></tr></thead><tbody><tr><td>Is a player still in the session?</td><td>Lobby membership.</td></tr><tr><td>Where is the host?</td><td>The host&#x27;s own lobby member data: <code>hm_addr</code>, <code>hm_epoch</code>, <code>hm_players</code>.</td></tr><tr><td>Is the host still running?</td><td><code>hm_beat</code>, updated every <strong>Heartbeat Interval</strong> (5 s) while hosting.</td></tr><tr><td>Is the successor still loading?</td><td><code>hm_loading</code>, set while the successor loads the map.</td></tr><tr><td>What is my address?</td><td><code>steam.&lt;my SteamID64&gt;</code>.</td></tr></tbody></table>
 <p>Member data of a player who left disappears with them, so only live hosts are listed.</p>
+<p>An announcement only counts when its address belongs to the member who wrote it. See
+<a class="" href="/docfiles/features/lost-connection#who-can-announce-a-host">Who can announce a host</a>.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="after-a-migration">After a migration<a href="#after-a-migration" class="hash-link" aria-label="Direct link to After a migration" title="Direct link to After a migration" translate="no">​</a></h2>
 <p><strong>On Host Changed</strong> fires on every machine with the new host&#x27;s id and address. On the new host, use it to update
 things that point at the old host: lobby data your matchmaking reads, rich presence connect strings, or a session you

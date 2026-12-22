@@ -13,8 +13,8 @@
 
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"><link rel="stylesheet" href="/assets/css/styles.2a38c35a.css">
-<script src="/assets/js/runtime~main.e33841b9.js" defer="defer"></script>
-<script src="/assets/js/main.d4390c26.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.ae62e301.js" defer="defer"></script>
+<script src="/assets/js/main.e2fb1a46.js" defer="defer"></script>
 </head>
 <body>
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NX6V3KBB" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -70,6 +70,8 @@ PlayerStates, the GameState and the GameMode are always carried over and don&#x2
 <p>When the host leaves on purpose, call <strong>Leave Session</strong> instead of <code>open &lt;map&gt;</code>, and the subsystem&#x27;s <strong>Quit Game</strong>
 instead of the engine&#x27;s Quit Game. The match continues on another player&#x27;s machine. Closing the game window is
 handled for you.</p>
+<p>To end the match for everyone instead, call <strong>End Match</strong> on the host. A plain <code>open &lt;map&gt;</code> does that too. See
+<a class="" href="/docfiles/features/map-changes#ending-the-match">Ending the match</a>.</p>
 <p><img decoding="async" loading="lazy" alt="Pause menu widget: the Leave button calls Leave Session and the Quit button calls the subsystem&amp;#39;s Quit Game" src="/assets/images/WBP_MatchMenu_EventGraph-5241ac6187e1c642ab953421d075c913.png" width="1334" height="1027" class="img_ev3q"></p>
 <p>That&#x27;s it. Crash the host (or close it) and the match continues on one of the other players.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="next-steps">Next steps<a href="#next-steps" class="hash-link" aria-label="Direct link to Next steps" title="Direct link to Next steps" translate="no">​</a></h2>

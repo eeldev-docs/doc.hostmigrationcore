@@ -13,8 +13,8 @@
 
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"><link rel="stylesheet" href="/assets/css/styles.2a38c35a.css">
-<script src="/assets/js/runtime~main.e33841b9.js" defer="defer"></script>
-<script src="/assets/js/main.d4390c26.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.ae62e301.js" defer="defer"></script>
+<script src="/assets/js/main.e2fb1a46.js" defer="defer"></script>
 </head>
 <body>
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NX6V3KBB" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -46,6 +46,7 @@
 <p>A placed actor that was destroyed before the migration stays destroyed on the new host.</p>
 <p>Each Host Migration Id must belong to one actor. If two actors carry the same id, the log warns <em>Host Migration Id ... is used by both ... and ...; only the last one is
 saved</em>.</p>
+<p>Placed actors with <strong>Net Load on Client</strong> off are recognised too. In PIE, save the level and open it again first.</p>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="level-streaming-and-world-partition">Level streaming and World Partition<a href="#level-streaming-and-world-partition" class="hash-link" aria-label="Direct link to Level streaming and World Partition" title="Direct link to Level streaming and World Partition" translate="no">​</a></h3>
 <p>Placed actors in streamed levels and World Partition cells are restored too:</p>
 <ul>
@@ -54,6 +55,8 @@ is applied when the level is added. Until then the new host keeps that state in 
 another migration.</li>
 <li class=""><strong>Levels that were unloaded on the old host</strong> when the snapshot was taken have no saved state. Their placed actors
 come back as they are placed in the level.</li>
+<li class=""><strong>Level instances loaded at runtime</strong> (<strong>Load Level Instance</strong>): the actors are recognised by the level, their name
+and where the instance is placed. Load the instance at the same place on the new host.</li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="which-data">Which data<a href="#which-data" class="hash-link" aria-label="Direct link to Which data" title="Direct link to Which data" translate="no">​</a></h2>
 <ul>
@@ -62,6 +65,8 @@ C++. Structs, arrays, maps and object references are supported. For structs, see
 <li class=""><strong>Custom data (C++).</strong> Implement <a class="" href="/docfiles/cpp/host-migratable"><code>IHostMigratable</code></a> for anything SaveGame cannot express.</li>
 <li class="">The actor&#x27;s transform is always saved.</li>
 <li class="">A restored or respawned actor already has its saved Host Migration Id in <strong>BeginPlay</strong>.</li>
+<li class="">During a migration the state is restored <strong>before BeginPlay</strong>. Check <strong>Was Actor Restored</strong> before BeginPlay sets
+start values. See <a class="" href="/docfiles/blueprint/events#order-against-beginplay">Order against BeginPlay</a>.</li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="owner-instigator-and-attachments">Owner, Instigator and attachments<a href="#owner-instigator-and-attachments" class="hash-link" aria-label="Direct link to Owner, Instigator and attachments" title="Direct link to Owner, Instigator and attachments" translate="no">​</a></h2>
 <ul>
@@ -72,7 +77,7 @@ has finished or comes back as an inactive player.</li>
 <li class=""><strong>An owner that is still waiting for its player</strong> is kept in new snapshots, so a second migration does not lose
 it. It is dropped when the actor is destroyed, when the player&#x27;s inactive time runs out, or when the map changes.</li>
 <li class=""><strong>Attachments:</strong> an actor attached to a migrated actor is attached again, to the same component (matched by name)
-and socket.</li>
+and socket, with the same relative transform.</li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="ai-controllers">AI controllers<a href="#ai-controllers" class="hash-link" aria-label="Direct link to AI controllers" title="Direct link to AI controllers" translate="no">​</a></h2>
 <p>A pawn that had an AI controller gets one again on the new host.</p>
@@ -93,13 +98,14 @@ Offset</strong> returns the difference. Both are set before <strong>On Host Migr
 <p><strong>Save Motion</strong> on the <strong>Host Migration Id</strong> component is enabled by default.</p>
 <table><thead><tr><th>Actor</th><th>Motion carried over</th></tr></thead><tbody><tr><td><code>ACharacter</code> with a Character Movement component</td><td>Velocity, movement mode, and custom movement mode.</td></tr><tr><td>Other actors with a physics-simulating primitive root component</td><td>Linear and angular velocity. The root must also be simulating physics when the velocity is restored.</td></tr></tbody></table>
 <p>For a custom movement component or a separate physics body, capture the state you need in
-<strong>On Host Migration Save</strong> and apply it in <strong>On Host Migration Restored</strong>.</p>
+<strong>On Host Migration Save</strong> and apply it in <strong>On Host Migration Resumed</strong>.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="components">Components<a href="#components" class="hash-link" aria-label="Direct link to Components" title="Direct link to Components" translate="no">​</a></h2>
 <p>Every component with SaveGame variables (or <code>IHostMigratable</code>) is saved with its owner: default components,
 components added in the Blueprint editor and components added at runtime. This works on actors, PlayerStates, the
 GameState and the GameMode alike, so an inventory component on the PlayerState just works.</p>
 <p>Components are matched by name. A component that was added at runtime and is missing on the new host is created again
-with the same name and class.</p>
+with the same name and class. A scene component is attached to the same parent and socket again, with the same relative
+transform.</p>
 <p>The new host first creates the missing components on every restored actor, and only then loads the saved state. A
 reference from one actor to a component on another actor therefore resolves, whatever order the actors are restored
 in. The same applies to placed actors in levels that stream in later. A saved component whose class has changed
@@ -116,23 +122,34 @@ to structs inside structs.</p></div></div>
 <div class="language-cpp codeBlockContainer_Ckt0 theme-code-block" style="--prism-color:#9CDCFE;--prism-background-color:#1E1E1E"><div class="codeBlockContent_QJqH"><pre tabindex="0" class="prism-code language-cpp codeBlock_bY9V thin-scrollbar" style="color:#9CDCFE;background-color:#1E1E1E"><code class="codeBlockLines_e6Vv"><div class="token-line" style="color:#9CDCFE"><span class="token function" style="color:rgb(220, 220, 170)">USTRUCT</span><span class="token punctuation" style="color:rgb(212, 212, 212)">(</span><span class="token plain">BlueprintType</span><span class="token punctuation" style="color:rgb(212, 212, 212)">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain"></span><span class="token keyword" style="color:rgb(86, 156, 214)">struct</span><span class="token plain"> </span><span class="token class-name" style="color:rgb(78, 201, 176)">FInventoryItem</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain"></span><span class="token punctuation" style="color:rgb(212, 212, 212)">{</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain">	</span><span class="token function" style="color:rgb(220, 220, 170)">GENERATED_BODY</span><span class="token punctuation" style="color:rgb(212, 212, 212)">(</span><span class="token punctuation" style="color:rgb(212, 212, 212)">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain">	</span><span class="token function" style="color:rgb(220, 220, 170)">UPROPERTY</span><span class="token punctuation" style="color:rgb(212, 212, 212)">(</span><span class="token plain">SaveGame</span><span class="token punctuation" style="color:rgb(212, 212, 212)">,</span><span class="token plain"> BlueprintReadWrite</span><span class="token punctuation" style="color:rgb(212, 212, 212)">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain">	FName ItemId</span><span class="token punctuation" style="color:rgb(212, 212, 212)">;</span><span class="token plain">              </span><span class="token comment" style="color:rgb(106, 153, 85)">// saved</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain">	</span><span class="token function" style="color:rgb(220, 220, 170)">UPROPERTY</span><span class="token punctuation" style="color:rgb(212, 212, 212)">(</span><span class="token plain">SaveGame</span><span class="token punctuation" style="color:rgb(212, 212, 212)">,</span><span class="token plain"> BlueprintReadWrite</span><span class="token punctuation" style="color:rgb(212, 212, 212)">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain">	int32 Count </span><span class="token operator" style="color:rgb(212, 212, 212)">=</span><span class="token plain"> </span><span class="token number" style="color:rgb(181, 206, 168)">0</span><span class="token punctuation" style="color:rgb(212, 212, 212)">;</span><span class="token plain">           </span><span class="token comment" style="color:rgb(106, 153, 85)">// saved</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain">	</span><span class="token function" style="color:rgb(220, 220, 170)">UPROPERTY</span><span class="token punctuation" style="color:rgb(212, 212, 212)">(</span><span class="token plain">BlueprintReadWrite</span><span class="token punctuation" style="color:rgb(212, 212, 212)">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain">	int32 Durability </span><span class="token operator" style="color:rgb(212, 212, 212)">=</span><span class="token plain"> </span><span class="token number" style="color:rgb(181, 206, 168)">0</span><span class="token punctuation" style="color:rgb(212, 212, 212)">;</span><span class="token plain">      </span><span class="token comment" style="color:rgb(106, 153, 85)">// NOT saved: 0 after a migration</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain"></span><span class="token punctuation" style="color:rgb(212, 212, 212)">}</span><span class="token punctuation" style="color:rgb(212, 212, 212)">;</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain"></span><span class="token function" style="color:rgb(220, 220, 170)">UCLASS</span><span class="token punctuation" style="color:rgb(212, 212, 212)">(</span><span class="token punctuation" style="color:rgb(212, 212, 212)">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain"></span><span class="token keyword" style="color:rgb(86, 156, 214)">class</span><span class="token plain"> </span><span class="token class-name" style="color:rgb(78, 201, 176)">UInventoryComponent</span><span class="token plain"> </span><span class="token operator" style="color:rgb(212, 212, 212)">:</span><span class="token plain"> </span><span class="token base-clause keyword" style="color:rgb(86, 156, 214)">public</span><span class="token base-clause"> </span><span class="token base-clause class-name" style="color:rgb(78, 201, 176)">UActorComponent</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain"></span><span class="token punctuation" style="color:rgb(212, 212, 212)">{</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain">	</span><span class="token function" style="color:rgb(220, 220, 170)">GENERATED_BODY</span><span class="token punctuation" style="color:rgb(212, 212, 212)">(</span><span class="token punctuation" style="color:rgb(212, 212, 212)">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain" style="display:inline-block"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain">	</span><span class="token function" style="color:rgb(220, 220, 170)">UPROPERTY</span><span class="token punctuation" style="color:rgb(212, 212, 212)">(</span><span class="token plain">SaveGame</span><span class="token punctuation" style="color:rgb(212, 212, 212)">)</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain">	TArray</span><span class="token operator" style="color:rgb(212, 212, 212)">&lt;</span><span class="token plain">FInventoryItem</span><span class="token operator" style="color:rgb(212, 212, 212)">&gt;</span><span class="token plain"> Items</span><span class="token punctuation" style="color:rgb(212, 212, 212)">;</span><span class="token plain"></span><br></div><div class="token-line" style="color:#9CDCFE"><span class="token plain"></span><span class="token punctuation" style="color:rgb(212, 212, 212)">}</span><span class="token punctuation" style="color:rgb(212, 212, 212)">;</span><br></div></code></pre></div></div>
 <p>After a migration <code>Items</code> has the same entries with the same <code>ItemId</code> and <code>Count</code>, and <code>Durability</code> is 0.</p>
 <h3 class="anchor anchorTargetStickyNavbar_Vzrq" id="items-as-uobjects">Items as UObjects<a href="#items-as-uobjects" class="hash-link" aria-label="Direct link to Items as UObjects" title="Direct link to Items as UObjects" translate="no">​</a></h3>
-<p>Items created as objects (<code>NewObject&lt;UInventoryItem&gt;(this)</code>, or Blueprint &quot;Construct Object&quot;) are not saved: a
-reference to them points at an object that does not exist on the new host, so it is null after the migration. Use
-structs for item data, or in C++ save the items yourself with <a class="" href="/docfiles/cpp/host-migratable"><code>IHostMigratable</code></a>.</p>
+<p>Items created as objects (<code>NewObject&lt;UInventoryItem&gt;(this)</code>, or Blueprint &quot;Construct Object&quot;) are saved with their
+content when:</p>
+<ul>
+<li class="">their <strong>Outer</strong> is a migrated actor, one of its components, or another such item, and</li>
+<li class="">their class has SaveGame properties, or implements <a class="" href="/docfiles/cpp/host-migratable"><code>IHostMigratable</code></a>, and</li>
+<li class="">a saved variable points at them.</li>
+</ul>
+<p>The new host creates them again in the same owner, with the same name and class. If the actor has already created an
+item with that name and class, the state is loaded into it instead.</p>
+<p>If your game replicates the items as registered subobjects, register them again in <strong>On Host Migration Restored</strong>.
+Items with another Outer, or without SaveGame state, come back as null.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="references">References<a href="#references" class="hash-link" aria-label="Direct link to References" title="Direct link to References" translate="no">​</a></h2>
 <p>Object references are stored so they still point at the right thing after the migration:</p>
-<table><thead><tr><th>Reference to</th><th>Stored as</th><th>After the migration</th></tr></thead><tbody><tr><td>An actor with a Host Migration Id, or one of its components</td><td>Migration id</td><td>Points at the same actor, even if it was spawned again.</td></tr><tr><td>A PlayerState</td><td>Unique net id</td><td>Resolves if that player is connected when the object is loaded. Otherwise null.</td></tr><tr><td>Assets, classes, placed actors without an id</td><td>Path</td><td>As before.</td></tr></tbody></table>
+<table><thead><tr><th>Reference to</th><th>Stored as</th><th>After the migration</th></tr></thead><tbody><tr><td>An actor with a Host Migration Id, or one of its components</td><td>Migration id</td><td>Points at the same actor, even if it was spawned again.</td></tr><tr><td>An object inside a migrated actor, with SaveGame state</td><td>Owner, name, class and content</td><td>Points at the item, which is created again if it is missing. See <a href="#items-as-uobjects" class="">Items as UObjects</a>.</td></tr><tr><td>A PlayerState</td><td>Unique net id</td><td>Resolves if that player is connected when the object is loaded. Otherwise null.</td></tr><tr><td>Assets, classes, placed actors without an id</td><td>Path</td><td>As before.</td></tr></tbody></table>
 <p>Raw pointers, <code>TObjectPtr</code>, <code>TWeakObjectPtr</code> and references written through <code>IHostMigratable</code> all work.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="what-is-not-saved">What is not saved<a href="#what-is-not-saved" class="hash-link" aria-label="Direct link to What is not saved" title="Direct link to What is not saved" translate="no">​</a></h2>
 <ul>
 <li class="">Variables without the SaveGame flag, including struct members without it.</li>
-<li class="">Objects created at runtime that are not actors or components (<code>NewObject</code>, &quot;Construct Object&quot;).</li>
+<li class="">Objects created at runtime without SaveGame state, or outside a migrated actor. See
+<a href="#items-as-uobjects" class="">Items as UObjects</a>.</li>
+<li class="">Attributes, active effects and granted abilities of the Gameplay Ability System. Write them in
+<a class="" href="/docfiles/cpp/host-migratable"><code>IHostMigratable</code></a> on the owner of the Ability System Component.</li>
 <li class="">Actors without a Host Migration Id.</li>
 <li class="">Owners that are neither migrated actors nor a player&#x27;s PlayerController (for example a PlayerState), and owners
 whose player does not return during the grace period.</li>
 <li class="">The state of AI controllers without a Host Migration Id.</li>
 <li class="">Timers, animation state, and in-flight RPCs. See <a href="#movement-and-physics" class="">Movement and physics</a> for the supported velocity data. Save what you need in
-<a class="" href="/docfiles/blueprint/events">On Host Migration Save</a> and restart it in <strong>On Host Migration Restored</strong>.</li>
+<a class="" href="/docfiles/blueprint/events">On Host Migration Save</a> and restart it in <strong>On Host Migration Resumed</strong>.</li>
 <li class="">Progress made after the last snapshot (at most one Snapshot Interval). A graceful leave sends a final snapshot.</li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="restoring-timers">Restoring timers<a href="#restoring-timers" class="hash-link" aria-label="Direct link to Restoring timers" title="Direct link to Restoring timers" translate="no">​</a></h2>
@@ -152,13 +169,13 @@ remaining time is positive.</p>
 <p><img decoding="async" loading="lazy" alt="RestoreRoundTimer reads the saved time, checks that it is positive, and starts a new timer with that duration" src="/assets/images/BP_RoundTimerMigrationExample_RestoreRoundTimer-9073a1d8fca0033bef273fc01c7dbbdb.png" width="2117" height="524" class="img_ev3q"></p>
 <p>To wire these custom events into migration, add <strong>Host Migration Id</strong> and implement <strong>Host Migration
 Events</strong> on the actor. Mark <strong>Saved Round Timer</strong> as <strong>SaveGame</strong>, call <strong>SaveRoundTimer</strong> from
-<strong>On Host Migration Save</strong>, and call <strong>RestoreRoundTimer</strong> from <strong>On Host Migration Restored</strong>.</p>
+<strong>On Host Migration Save</strong>, and call <strong>RestoreRoundTimer</strong> from <strong>On Host Migration Resumed</strong>.</p>
 <p>To resume a one-shot round timer in Blueprint, keep its timer handle when you start it. Add a variable
 of type <strong>Host Migration Saved Timer</strong> to the migrated actor or component and mark it <strong>SaveGame</strong>.</p>
 <ol>
 <li class="">In <strong>On Host Migration Save</strong>, call <strong>Save Timer</strong> with the handle and <strong>Looping</strong> off. Assign the
 result to the SaveGame variable.</li>
-<li class="">In <strong>On Host Migration Restored</strong>, clear any timer that match initialization started for the same
+<li class="">In <strong>On Host Migration Resumed</strong>, clear any timer that match initialization started for the same
 event. If <strong>Is Saved Timer Active</strong> is true and <strong>Get Saved Timer Remaining</strong> is positive, call
 <strong>Set Timer by Event</strong> with the saved remaining time and <strong>Looping</strong> off. Bind the original round
 timer event and store the new timer handle.</li>

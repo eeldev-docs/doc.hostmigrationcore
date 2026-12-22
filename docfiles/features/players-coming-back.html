@@ -13,8 +13,8 @@
 
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"><link rel="stylesheet" href="/assets/css/styles.2a38c35a.css">
-<script src="/assets/js/runtime~main.e33841b9.js" defer="defer"></script>
-<script src="/assets/js/main.d4390c26.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.ae62e301.js" defer="defer"></script>
+<script src="/assets/js/main.e2fb1a46.js" defer="defer"></script>
 </head>
 <body>
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NX6V3KBB" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -46,11 +46,16 @@ same goes for a player who does not return within a migration&#x27;s grace perio
 <p>If they rejoin with the same unique net id, they get their state back, and their old pawn if it still exists and nobody
 else controls it. These records travel in the snapshot, so they survive further migrations. <strong>On Player Restored</strong>
 fires on the host when it happens.</p>
+<p>A player can be back before the host has noticed that the old connection is gone, for example after a power cut. If
+nothing has arrived on the old connection for 3 seconds, the host drops it and gives the player their state and pawn
+back.</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="the-pawn-of-a-player-who-leaves">The pawn of a player who leaves<a href="#the-pawn-of-a-player-who-leaves" class="hash-link" aria-label="Direct link to The pawn of a player who leaves" title="Direct link to The pawn of a player who leaves" translate="no">​</a></h2>
 <p>Unreal destroys the pawn of a player who leaves. <strong>Leaving Player Pawn</strong> decides what happens instead. The pawn needs a
 Host Migration Id.</p>
 <table><thead><tr><th>Option</th><th>Behaviour</th></tr></thead><tbody><tr><td><strong>Keep In World</strong> (default)</td><td>The pawn stays, unpossessed, with the same id and state. The player takes it over again on rejoin. Destroyed when the record expires.</td></tr><tr><td><strong>Respawn On Rejoin</strong></td><td>The pawn disappears. Its state (with components) is kept in the player&#x27;s record, also across migrations, and it is spawned again where it was when the player returns.</td></tr><tr><td><strong>Destroy</strong></td><td>Unreal&#x27;s behaviour. The player gets their PlayerState back and a new pawn.</td></tr></tbody></table>
-<p><strong>On Host Migration Restored</strong> also fires on a kept or respawned pawn.</p>
+<p><strong>On Host Migration Restored</strong> and <strong>On Host Migration Resumed</strong> also fire on a kept or respawned pawn.</p>
+<p><strong>Missing Player Pawn</strong> makes the same choice for a player who does not come back after a migration, the old host
+included. It applies when the grace period is over. The default is <strong>Keep In World</strong>.</p>
 <p>When a record expires, the player&#x27;s unpossessed pawn is destroyed (<strong>Destroy Pawn When Inactive Expires</strong>).</p>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="kicked-players">Kicked players<a href="#kicked-players" class="hash-link" aria-label="Direct link to Kicked players" title="Direct link to Kicked players" translate="no">​</a></h2>
 <p>Kick players with <strong>Kick Player</strong> (Player Controller, Reason) on the subsystem, on the host:</p>
@@ -60,6 +65,7 @@ Host Migration Id.</p>
 Unreal&#x27;s normal disconnect handling. <strong>Is Host Migration Network Failure</strong> returns false for that disconnect, so
 your own error handling runs.</li>
 <li class="">The host keeps no state for the player, so they do not get it back if they return.</li>
+<li class="">The player is still in the lobby. Remove them from it as well, or they can join again.</li>
 </ul>
 <p>A player removed another way (the GameSession&#x27;s Kick Player, or destroying the PlayerController) is also not kept on
 the host. The client treats it as a kick when its PlayerController is destroyed while the connection is still open,
