@@ -61,6 +61,15 @@ When a migration cannot be completed (no candidate could be reached, the new hos
 the state becomes `Failed` and **On Migration Failed** (Reason) fires. **Get Last Failure Reason** returns the same
 text later. The reason is a short English description, meant for logs and debugging rather than for players.
 
+| Reason | What happened |
+|---|---|
+| `no snapshot or successor list to migrate with` | There was nothing to restore from, for example because the host went away while this client was rejoining it after a map change. |
+| `the host is still in the session but we cannot reach it` | Rejoining failed and **Migrate When Host Unreachable** is off. |
+| `the host is still running the match for other players but we cannot reach it` | Only this client lost the host, so it does not start a match of its own. |
+| `could not reach the host we were moved to` | The address given to [Move Party To Host](map-changes#moving-your-players-to-another-match) could not be reached. |
+| `no successor candidates left` | No successor came up, or none could be reached. |
+| `successor could not load the map` | This machine was the successor and could not load the map. |
+
 With **Travel On Failure** (on by default), the plugin then travels to **Failure Travel URL**, or to the Game Default
 Map when that is empty. Turn it off to handle the failure yourself in **On Migration Failed**, for example to show a
 message before returning to the menu. Bind the event in your GameInstance, as with the other

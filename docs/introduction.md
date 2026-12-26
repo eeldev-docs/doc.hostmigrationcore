@@ -46,6 +46,9 @@ New to the plugin? Start with [Installing the plugin](docfiles/getting_started/i
 | **[EOS](docfiles/features/eos)** | EOS lobby adapter for OnlineSubsystemEOS, EOSCore or your own EOS SDK code. |
 | **[Blueprint](docfiles/blueprint/blueprint-overview) + [C++](docfiles/cpp/cpp-overview)** | Events, nodes, a Blueprint adapter for your own backend, and a native interface for custom data. |
 
+Also see [Troubleshooting](docfiles/getting_started/troubleshooting) and
+[Known limitations](docfiles/features/known-limitations).
+
 ## Supported engine versions
 
 | Engine | Status |

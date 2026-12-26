@@ -12,6 +12,9 @@ If they rejoin with the same unique net id, they get their state back, and their
 else controls it. These records travel in the snapshot, so they survive further migrations. **On Player Restored**
 fires on the host when it happens.
 
+Set **Inactive Player Timeout** to 0 to turn this off: a player who leaves is not remembered, and Unreal destroys their
+pawn as usual.
+
 A player can be back before the host has noticed that the old connection is gone, for example after a power cut. If
 nothing has arrived on the old connection for 3 seconds, the host drops it and gives the player their state and pawn
 back.

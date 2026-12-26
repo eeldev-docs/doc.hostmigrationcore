@@ -14,10 +14,11 @@ lands on objects that are not there yet, and the game then starts the match from
 
 Turn on **Wait For Game Ready** and call **Notify Game Ready** on the subsystem when your game has set up the match.
 
-1. The new host loads the map and waits. The overlay keeps showing, and the host is not announced yet.
+1. The new host loads the map and is announced right away, so the others can connect while it waits. Its state is
+   `BecomingHost` and the overlay keeps showing.
 2. Your game sets up the match as usual, including spawning the players' pawns.
-3. You call **Notify Game Ready**. The plugin restores the actors, GameMode, GameState and players, announces the host
-   and starts the grace period.
+3. You call **Notify Game Ready**. The plugin restores the actors, GameMode, GameState and players, including those who
+   connected while it waited, and starts the grace period.
 
 ![A custom event that runs when the match is set up, calling Notify Game Ready on the Host Migration subsystem](../../../static/img/blueprints/NotifyGameReady.png)
 

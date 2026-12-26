@@ -84,7 +84,7 @@ To end the match for everyone, call **End Match** (Travel URL, Reason) on the ho
   Default Map when that is empty.
 - **Was Match Ended By Host** is true on a client afterwards, so your error handling can tell this from a lost
   connection.
-- On a client, **End Match** does the same as **Leave Session**.
+- On a client, **End Match** does the same as **Leave Session**. So does a host with no other players.
 
 | How the host leaves | What the clients do |
 |---|---|
@@ -99,7 +99,7 @@ Turn off **End Match On Host Travel** if the clients should migrate after a plai
 
 | How the host quits | What happens |
 |---|---|
-| Closes the window (X, Alt+F4) | Hands the match over, then closes about 1.5 s later. The window hides at once. Turn off with `bHandOverOnWindowClose`. |
+| Closes the window (X, Alt+F4) | Hands the match over, then quits once the clients have the final snapshot (see [Graceful handover timing](#graceful-handover-timing)). The window hides at once. Turn off with `bHandOverOnWindowClose`. |
 | **Quit Game** node of the subsystem | Same: hands over, then quits. |
 | The engine's **Quit Game** node or the `quit` command | Exits at once. The others treat it as a crash and migrate after the timeout, losing progress since the last snapshot. |
 
@@ -125,3 +125,14 @@ receive, or has left the match.
 migrate. Leave about a second later, so the messages get out.
 
 ![Begin Graceful Migration on the Host Migration subsystem, then a 1 second Delay, then Open Level](../../../static/img/blueprints/LeaveAsHost.png)
+
+## Moving your players to another match
+
+**Move Party To Host** (Host Address) on the host takes the whole group into another match. Call it on the host while no
+migration runs.
+
+- The clients go to `Reconnecting` and connect to the address. A client that cannot connect ends up in `Failed`.
+- The host waits until they have left, at most 1.5 s, and then connects to the same address.
+- Their state does not go with them. In the other match they join like any other player.
+- The players are still in the old lobby. Have them join the new host's lobby once they have arrived, so that
+  migrations work there. See [Steam](steam#the-lobby) and [EOS](eos#the-lobby).

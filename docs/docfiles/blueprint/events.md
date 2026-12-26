@@ -13,7 +13,8 @@ PlayerState, the GameState or the GameMode.
 Runs on the host right before the object is written into a snapshot. Copy transient state into SaveGame variables here,
 for example the remaining time of a timer or the current AI target.
 
-It runs every snapshot interval, so keep it cheap.
+It runs every **Snapshot Interval** while other players are connected, and also when **Save Snapshot To Slot** or a
+handover takes a snapshot, so keep it cheap.
 
 ## On Host Migration Restored
 
@@ -49,10 +50,10 @@ In the first case, start values that BeginPlay sets (health to max health) would
 3. **On Host Migration Resumed:** `Set Timer by Event (RoundEnded, RemainingTime)`. It replaces the timer that
    BeginPlay started.
 
-![Round timer GameState: Set Timer by Event on BeginPlay, Remaining Time saved in On Host Migration Save and the timer started again in On Host Migration Restored](../../../static/img/blueprints/BP_RoundGameState_EventGraph.png)
+![Round timer GameState: Set Timer by Event on BeginPlay, Remaining Time saved in On Host Migration Save and the timer started again in On Host Migration Resumed](../../../static/img/blueprints/BP_RoundGameState_EventGraph.png)
 
 The events show up under **Interfaces** in the My Blueprint panel once the interface is added. Only `RemainingTime`
-needs **SaveGame**. The timer handle is not valid on the new host, and **On Host Migration Restored** sets it again.
+needs **SaveGame**. The timer handle is not valid on the new host, and **On Host Migration Resumed** sets it again.
 
 To save a point in time instead (for example `RoundStartTime = Get Game Time in Seconds`), convert it with **To
 Restored World Time** on the subsystem in **On Host Migration Restored**. The new world's clock starts from zero. See

@@ -85,9 +85,10 @@ the console variable says. Keep that setting off in released games.
 | **Address** | The address clients connect to. |
 | **Successors** | The successors in order, with their presence in the lobby. `(you)` marks this machine, `>` the candidate a migration waits for. |
 | **Players** | Players in the match, players the new host still waits for, and players who left and can come back. |
-| **Snapshot** | On the host: sequence, records, sizes and traffic. On a client: the last snapshot it got and how long ago. |
+| **Snapshot** | On the host: sequence, records, sizes and traffic, and a red line while the snapshot is over **Max Snapshot Bytes**. On a client: the last snapshot it got and how long ago. |
 | **Adapter** | The adapter, and for Steam and EOS the lobby, whether this machine is in it, the members and the owner. |
 | **Election** | During a migration: the candidate and the time left before the next one is tried. |
+| **Connect** | While `Reconnecting` or `RejoiningHost`: the address, the attempt number, how many addresses have failed, and the time left to rejoin. |
 
 Every machine should show the same epoch, host and successors. A machine with a different epoch or host is the first
 place to look when a migration goes wrong.
@@ -98,3 +99,4 @@ place to look when a migration goes wrong.
   [Blueprint Overview](../blueprint/blueprint-overview#subsystem-events).
 - **Get Snapshot Stats** shows snapshot sizes and traffic. A summary is also logged every 30 s.
 - `HostMigration.Debug.DropEveryNthDelta N` (console variable, client) drops deltas on purpose to test resyncs.
+- Something not working? See [Troubleshooting](troubleshooting).

@@ -187,6 +187,8 @@ Raw pointers, `TObjectPtr`, `TWeakObjectPtr` and references written through `IHo
   [On Host Migration Save](../blueprint/events) and restart it in **On Host Migration Resumed**.
 - Progress made after the last snapshot (at most one Snapshot Interval). A graceful leave sends a final snapshot.
 
+See also [Known limitations](known-limitations).
+
 ## Restoring timers
 
 In the HostMigrationTest project, open **HostMigrationDocs → BP_RoundTimerMigrationExample** in the

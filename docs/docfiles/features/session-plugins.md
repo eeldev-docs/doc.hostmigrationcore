@@ -21,6 +21,9 @@ the host left or crashed, or a migration is already running. It does not depend 
 after the plugin's own handler. It returns false when the host kicked the player or
 [ended the match](map-changes#ending-the-match), so your handler then cleans up as usual.
 
+It also returns false when there is nothing to migrate with: during a map change, or before the client has a snapshot and
+a successor list for the map it is on. No migration starts then.
+
 In C++, call it first in the handler that destroys the session:
 
 ```cpp

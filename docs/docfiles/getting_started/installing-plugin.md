@@ -16,9 +16,9 @@ Get the plugin from [HostMigrationCore on Fab](https://www.fab.com/listings/01ee
 ## Enable the plugin
 
 Open your project, go to **Edit → Plugins**, search for **HostMigrationCore** and make sure it is enabled.
-Restart the editor when asked. The plugin enables the engine's **EOSShared** and **OnlineSubsystem** plugins. For
-Steam, enable your Steam layer as usual (OnlineSubsystemSteam + SteamSockets, or SteamCore PRO). For EOS, enable
-yours (OnlineSubsystemEOS + SocketSubsystemEOS, or EOSCore).
+Restart the editor when asked. The plugin enables the engine's **EOSShared**, **OnlineSubsystem** and
+**OnlineSubsystemUtils** plugins. For Steam, enable your Steam layer as usual (OnlineSubsystemSteam + SteamSockets, or
+SteamCore PRO). For EOS, enable yours (OnlineSubsystemEOS + SocketSubsystemEOS, or EOSCore).
 
 ## Installing manually (project plugin)
 

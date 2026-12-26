@@ -151,6 +151,10 @@ every second. Without changes, the new host runs all of this again: a new warmup
 Don't connect `GameStarted` to **Phase Ended** of **Phase_Playing**. That pin fires when the playing phase ends, and
 `GameStarted` would then move all players back to spawn and start a new countdown.
 
+Starting the timer in **On Host Migration Restored** works here because **Wait For Game Ready** is on, so it runs after
+BeginPlay. Without it, start timers in **On Host Migration Resumed**. See
+[Order against BeginPlay](../blueprint/events#order-against-beginplay).
+
 The timer continues from the last snapshot, so it can be up to one **Snapshot Interval** behind.
 
 ## Test it

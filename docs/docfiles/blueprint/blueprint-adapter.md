@@ -51,7 +51,7 @@ place, such as this machine's address, in a function of your own.
 
 | Field | What to fill in |
 |---|---|
-| **Host Key** | Something unique per host, for example the player id. |
+| **Host Key** | The host's player id as a string: **Unique Net Id To String** of its unique net id. Clients match it against the players of the match, so another kind of key is only used when no candidate is left. |
 | **Address** | What this host wrote as its address. |
 | **Epoch** | What this host wrote as its epoch. |
 | **Num Players** | What this host wrote as its player count. |

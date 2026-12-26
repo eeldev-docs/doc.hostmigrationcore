@@ -41,7 +41,79 @@ An adapter answers three questions:
 | `Initialize` / `Deinitialize` | Lifetime, tied to the subsystem. |
 
 If your backend pushes events, call `UHostMigrationSubsystem::HandleHostAnnounced` when an announcement arrives. When
-your backend becomes usable after hosting started, call `RefreshHostAnnouncement`.
+your backend becomes usable after hosting started, call `RefreshHostAnnouncement`. If the player can move to another
+lobby, call `NotifyLobbyChanged` when that happens: it counts as leaving the match, and a host with players hands the old
+match over first. `IsInNetworkedMatch` tells whether this machine is a client or a listen host.
+
+## Example
+
+An adapter for your own matchmaking service. `FMyBackend` stands for your code.
+
+```cpp
+// MyBackendAdapter.h
+#pragma once
+
+#include "CoreMinimal.h"
+#include "HostMigrationSessionAdapter.h"
+#include "MyBackendAdapter.generated.h"
+
+UCLASS()
+class UMyBackendAdapter : public UHostMigrationSessionAdapter
+{
+	GENERATED_BODY()
+
+public:
+	virtual FString GetConnectAddress(const FHostMigrationCandidate& Candidate) const override;
+	virtual FString GetLocalHostAddress() const override;
+	virtual bool NeedsCandidateIpAddress() const override { return false; }
+	virtual void PublishHostReady(int32 Epoch, int32 NumPlayers) override;
+	virtual void ClearHostReady() override;
+	virtual bool GetAnnouncedHosts(TArray<FHostMigrationAnnouncement>& OutHosts) const override;
+};
+```
+
+```cpp
+// MyBackendAdapter.cpp
+#include "MyBackendAdapter.h"
+#include "MyBackend.h"
+
+FString UMyBackendAdapter::GetConnectAddress(const FHostMigrationCandidate& Candidate) const
+{
+	return FMyBackend::GetAddress(Candidate.NetId.ToString());
+}
+
+FString UMyBackendAdapter::GetLocalHostAddress() const
+{
+	return FMyBackend::GetMyAddress();
+}
+
+void UMyBackendAdapter::PublishHostReady(int32 Epoch, int32 NumPlayers)
+{
+	FMyBackend::SetMyHost(GetLocalHostAddress(), Epoch, NumPlayers);
+}
+
+void UMyBackendAdapter::ClearHostReady()
+{
+	FMyBackend::ClearMyHost();
+}
+
+bool UMyBackendAdapter::GetAnnouncedHosts(TArray<FHostMigrationAnnouncement>& OutHosts) const
+{
+	for (const FMyBackendHost& Host : FMyBackend::GetHosts())
+	{
+		FHostMigrationAnnouncement& Announcement = OutHosts.AddDefaulted_GetRef();
+		Announcement.HostKey = Host.PlayerId;   // the same string as NetId.ToString()
+		Announcement.Address = Host.Address;
+		Announcement.Epoch = Host.Epoch;
+		Announcement.NumPlayers = Host.NumPlayers;
+	}
+	return true;
+}
+```
+
+A direct subclass of `UHostMigrationSessionAdapter` needs announcements, as above or through `HandleHostAnnounced`.
+Without them clients time out on every candidate. If you only know addresses, subclass `UHostMigrationAdapter_Null`
+instead: it assumes the successor is up after **Assumed Host Delay**.
 
 The Null adapter exposes **Listen Port**, **Assumed Host Delay**, and **Take Over Session** as class defaults.
 See [LAN fallback settings](../blueprint/blueprint-adapter#lan-fallback-settings) for defaults and when each applies.
